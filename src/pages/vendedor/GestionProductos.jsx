@@ -1,148 +1,101 @@
  import React, { useState, useEffect, useCallback } from "react";
-import { 
-    getAuth, 
-    onAuthStateChanged 
-} from 'firebase/auth'; 
-import { 
-    auth as firebaseAuth 
-} from '../../firebase/Credenciales'; 
+import { useAuth } from "../../context/AuthContext"; 
 
-// 🆕 1. IMPORTAR LAS FUNCIONES CRUD DE SUPABASE
+// 1. IMPORTAR LAS FUNCIONES CRUD DE SUPABASE
 import { 
     obtenerProductosPorVendedor, 
     agregarProducto, 
     actualizarProducto, 
     eliminarProducto 
-} from '../../services/Productos'; // <--- ASEGÚRATE DE QUE LA RUTA ES CORRECTA
-
-// ELIMINAR EL MOCK DE DATOS: let MOCK_PRODUCTS_STORE = [...] (Ya no es necesario)
+} from '../../services/Productos'; 
 
 
-// Componente de Confirmación Simple (sin cambios)
-const ConfirmationModal = ({ isOpen, message, onConfirm, onCancel }) => {
-    // ... (cuerpo sin cambios)
-    if (!isOpen) return null;
+// ---------------------------------------------------------
+// ⚠️ COMPONENTES AUXILIARES (DEBEN EXISTIR EN TU CÓDIGO)
+// ---------------------------------------------------------
 
-    return (
-        <div className="fixed inset-0 bg-gray-900 bg-opacity-70 flex items-center justify-center p-4 z-50">
-            <div className="bg-white p-6 rounded-xl shadow-2xl max-w-sm w-full">
-                <p className="text-lg font-semibold text-gray-800 mb-6">{message}</p>
-                <div className="flex justify-end gap-3">
-                    <button
-                        onClick={onCancel}
-                        className="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200 transition"
-                    >
-                        Cancelar
-                    </button>
-                    <button
-                        onClick={onConfirm}
-                        className="px-4 py-2 text-sm font-medium text-white bg-red-600 rounded-lg hover:bg-red-700 transition"
-                    >
-                        Confirmar Eliminación
-                    </button>
-                </div>
-            </div>
-        </div>
-    );
-};
-
-// Componente helper para campos de formulario (sin cambios)
-const FormField = ({ label, ...props }) => (
-// ... (cuerpo sin cambios)
+// Placeholder para un campo de formulario reutilizable
+const FormField = ({ label, name, type = "text", value, onChange, required, children }) => (
     <div>
-        <label className="block text-sm font-semibold mb-2 text-gray-700">
-            {label} {props.required && <span className="text-red-500">*</span>}
+        <label htmlFor={name} className="block text-sm font-medium text-gray-700">
+            {label} {required && <span className="text-red-500">*</span>}
         </label>
-        {props.type === 'textarea' ? (
+        {type === "textarea" ? (
             <textarea
-                {...props}
-                className="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-blue-500 transition duration-150"
+                id={name}
+                name={name}
+                value={value}
+                onChange={onChange}
+                required={required}
+                rows="3"
+                className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-cyan-500 focus:ring-cyan-500"
             />
+        ) : type === "select" ? (
+            <select
+                id={name}
+                name={name}
+                value={value}
+                onChange={onChange}
+                required={required}
+                className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-cyan-500 focus:ring-cyan-500"
+            >
+                {children}
+            </select>
         ) : (
             <input
-                {...props}
-                className="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-blue-500 transition duration-150"
+                id={name}
+                name={name}
+                type={type}
+                value={value}
+                onChange={onChange}
+                required={required}
+                className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-cyan-500 focus:ring-cyan-500"
             />
         )}
     </div>
 );
 
+// Placeholder para la tarjeta de producto
+const ProductCard = ({ producto, onEdit, onDelete }) => (
+    <div className="bg-white p-4 shadow-lg rounded-lg border border-gray-100">
+        <img 
+            src={producto.image || 'placeholder.jpg'} 
+            alt={producto.name} 
+            className="w-full h-32 object-cover rounded-md mb-3" 
+        />
+        <h3 className="text-lg font-bold text-gray-800 truncate">{producto.name}</h3>
+        <p className="text-xl font-extrabold text-cyan-600 mb-2">${producto.price.toFixed(2)}</p>
+        <div className="flex justify-end gap-2 mt-4">
+            <button 
+                onClick={() => onEdit(producto)} 
+                className="text-sm bg-yellow-500 text-white px-3 py-1 rounded hover:bg-yellow-600"
+            >
+                Editar
+            </button>
+            <button 
+                onClick={() => onDelete(producto.id)} 
+                className="text-sm bg-red-600 text-white px-3 py-1 rounded hover:bg-red-700"
+            >
+                Eliminar
+            </button>
+        </div>
+    </div>
+);
 
-// Componente para mostrar la tarjeta de producto (sin cambios en la presentación)
-const ProductCard = ({ producto, onEdit, onDelete }) => {
-// ... (cuerpo sin cambios)
-    const [imageError, setImageError] = useState(false);
-
-    const ERROR_PLACEHOLDER_URL = "https://placehold.co/400x300/DC2626/FFFFFF?text=URL+INV%C3%81LIDA";
-    const NO_IMAGE_PLACEHOLDER_URL = "https://placehold.co/400x300/F0F0F0/333333?text=Sin+Imagen";
-
-
-    const handleError = (e) => {
-        if (!imageError) {
-            setImageError(true);
-            e.target.onerror = null; 
-            e.target.src = ERROR_PLACEHOLDER_URL;
-        }
-    };
-    
-    const imageSrc = imageError ? ERROR_PLACEHOLDER_URL : (producto.image || NO_IMAGE_PLACEHOLDER_URL);
-
+// Placeholder para el modal de confirmación
+const ConfirmationModal = ({ isOpen, message, onConfirm, onCancel }) => {
+    if (!isOpen) return null;
     return (
-        <div
-            className="bg-white border border-gray-200 rounded-xl overflow-hidden shadow-lg hover:shadow-2xl transition duration-300 flex flex-col"
-        >
-            <img
-                src={imageSrc}
-                alt={producto.name}
-                className="w-full h-48 object-cover object-center"
-                onError={handleError}
-                onLoad={() => setImageError(false)} 
-            />
-            <div className="p-5 flex flex-col flex-grow">
-                <h3 className="font-extrabold text-xl text-gray-800 mb-1 line-clamp-2">
-                    {producto.name}
-                </h3>
-                <p className="text-gray-600 text-sm mb-3 font-medium">
-                    Categoría: <span className="text-blue-600">{producto.category}</span>
-                </p>
-                <p className="text-gray-500 text-sm mb-4 line-clamp-3 flex-grow">
-                    {producto.description || "Sin descripción."}
-                </p>
-                
-                {imageError && producto.image && (
-                    <p className="text-xs text-red-500 break-words mb-2">
-                        URL ({producto.image.substring(0, 30)}...): Falló la carga.
-                    </p>
-                )}
-
-                <div className="mt-auto">
-                    <div className="flex justify-between items-center mb-4 border-t border-gray-100 pt-3">
-                        <p className="text-2xl font-black text-green-700">
-                            RD$ {producto.price ? producto.price.toFixed(2) : '0.00'}
-                        </p>
-                        <span className={`text-sm font-semibold px-3 py-1 rounded-full ${
-                            (producto.stock || 0) > 10 ? 'bg-green-100 text-green-700' :
-                            (producto.stock || 0) > 0 ? 'bg-yellow-100 text-yellow-700' :
-                            'bg-red-100 text-red-700'
-                        }`}>
-                            Stock: {producto.stock || 0}
-                        </span>
-                    </div>
-                    
-                    <div className="flex gap-3">
-                        <button
-                            onClick={() => onEdit(producto)}
-                            className="flex-1 bg-blue-500 text-white py-2.5 rounded-lg font-semibold hover:bg-blue-600 transition shadow-md"
-                        >
-                            ✏️ Editar
-                        </button>
-                        <button
-                            onClick={() => onDelete(producto.id)}
-                            className="flex-1 bg-red-500 text-white py-2.5 rounded-lg font-semibold hover:bg-red-600 transition shadow-md"
-                        >
-                            🗑️ Eliminar
-                        </button>
-                    </div>
+        <div className="fixed inset-0 bg-gray-900 bg-opacity-70 flex items-center justify-center p-4 z-50">
+            <div className="bg-white p-6 rounded-xl shadow-2xl max-w-sm w-full">
+                <p className="text-lg font-semibold text-gray-800 mb-6">{message}</p>
+                <div className="flex justify-end gap-3">
+                    <button onClick={onCancel} className="px-4 py-2 text-sm font-semibold text-gray-600 border rounded hover:bg-gray-100">
+                        Cancelar
+                    </button>
+                    <button onClick={onConfirm} className="px-4 py-2 text-sm font-semibold bg-red-600 text-white rounded hover:bg-red-700">
+                        Confirmar
+                    </button>
                 </div>
             </div>
         </div>
@@ -150,75 +103,115 @@ const ProductCard = ({ producto, onEdit, onDelete }) => {
 };
 
 
+// ---------------------------------------------------------
 // Componente principal de Gestión de Productos
+// ---------------------------------------------------------
 const GestionProductos = () => {
-    // --- ESTADOS DE FIREBASE/AUTH (Simplificado) ---
-    const [auth, setAuth] = useState(null); 
-    const [userId, setUserId] = useState(null); // ESTE ES EL UID DE FIREBASE
-    const [isAuthReady, setIsAuthReady] = useState(false);
+    // --- ESTADOS Y HOOKS ---
+    const { user, loading: authLoading } = useAuth(); 
+    const userId = user?.id; // 🟢 Usar user.id de Supabase
     
     // --- ESTADOS DE LA APLICACIÓN ---
     const [productos, setProductos] = useState([]);
     const [mostrarFormulario, setMostrarFormulario] = useState(false);
     const [productoEditando, setProductoEditando] = useState(null);
-    const [loading, setLoading] = useState(true);
+    const [loading, setLoading] = useState(false);
     const [statusMessage, setStatusMessage] = useState({ type: '', text: '' });
     
-    // Estado del modal de confirmación
+    // Estados del Modal de Confirmación
     const [showConfirmModal, setShowConfirmModal] = useState(false);
     const [idToDelete, setIdToDelete] = useState(null);
-    
-    // Formulario de producto
-    const [formData, setFormData] = useState({
+
+    // Estado del Formulario
+    const initialFormData = {
         name: "",
         description: "",
-        price: "",
+        price: 0, // Cambiado a 0 para mejor manejo
         category: "",
         brand: "",
         image: "", 
-        stock: "",
+        imageFile: null, // Para manejar la subida de archivos
+        stock: 0, // Cambiado a 0
         variants: []
-    });
+    };
+    const [formData, setFormData] = useState(initialFormData);
 
-    // --- CONFIGURACIÓN E INICIALIZACIÓN DE FIREBASE AUTH (Se mantiene) ---
-    useEffect(() => {
-        if (firebaseAuth) {
-            setAuth(firebaseAuth);
-            
-            // Observador de estado de autenticación
-            const unsubscribe = onAuthStateChanged(firebaseAuth, (currentUser) => {
-                if (currentUser) {
-                    setUserId(currentUser.uid); // Usamos el UID real de Firebase
-                } else {
-                    setUserId(null); 
-                }
-                setIsAuthReady(true);
-            });
 
-            return () => unsubscribe();
+    // ---------------------------------------------------------
+    // --- MANEJADORES DE ESTADO LOCAL ---
+    // ---------------------------------------------------------
+
+    const handleChange = (e) => {
+        const { name, value, type, files } = e.target;
+        if (type === 'file') {
+            setFormData(prev => ({
+                ...prev,
+                imageFile: files[0],
+                 
+                image: '' 
+            }));
         } else {
-            console.error("Error: Instancia de Firebase Auth no disponible. Verifique Credenciales.js");
-            setIsAuthReady(false);
-            setLoading(false);
+            setFormData(prev => ({ ...prev, [name]: value }));
         }
-    }, []); 
+    };
+    
+    const handleAgregarProducto = () => {
+        setProductoEditando(null);
+        setFormData(initialFormData);
+        setMostrarFormulario(true); 
+        setStatusMessage({ type: '', text: '' });
+    };
 
-    // 🆕 2. FUNCIÓN PARA CARGAR PRODUCTOS DESDE SUPABASE
+    const handleEditar = (producto) => {
+        setProductoEditando(producto);
+        setFormData({
+            name: producto.name || '',
+            description: producto.description || '',
+            price: producto.price || 0,
+            category: producto.category || '',
+            brand: producto.brand || '',
+            image: producto.image || '',
+            imageFile: null,
+            stock: producto.stock || 0,
+            variants: producto.variants || [],
+        });
+        setMostrarFormulario(true); 
+    };
+
+    const handleCancelar = () => {
+        setMostrarFormulario(false);
+        setProductoEditando(null);
+        setFormData(initialFormData);
+    };
+
+    const handleEliminar = (productoId) => {
+        setIdToDelete(productoId);
+        setShowConfirmModal(true);
+    };
+
+    const cancelarEliminar = () => {
+        setIdToDelete(null);
+        setShowConfirmModal(false);
+    };
+
+
+    // ---------------------------------------------------------
+    // --- LÓGICA DE DATOS (CRUD Supabase) ---
+    // ---------------------------------------------------------
+
+     
     const fetchProducts = useCallback(async (vendedorId) => {
         if (!vendedorId) return;
 
         setLoading(true);
         try {
-            // Llama a la función del servicio Supabase, pasando el UID de Firebase
             const data = await obtenerProductosPorVendedor(vendedorId);
             
-            // Asegúrate de que los tipos sean correctos y se ordene
             const productsData = data.map(p => ({ 
                 ...p, 
                 price: parseFloat(p.price) || 0,
                 stock: parseInt(p.stock) || 0,
-                // Supabase puede devolver created_at como ISO string o timestamp
-                createdAt: p.createdAt ? new Date(p.createdAt) : new Date(), 
+                createdAt: p.created_at ? new Date(p.created_at) : new Date(), 
             })).sort((a, b) => (b.createdAt?.getTime() || 0) - (a.createdAt?.getTime() || 0));
 
             setProductos(productsData);
@@ -232,15 +225,17 @@ const GestionProductos = () => {
         }
     }, []); 
 
-    // 🔄 Disparar la carga de productos al autenticarse
+    // Disparar la carga de productos al autenticarse
     useEffect(() => {
-        if (isAuthReady && userId) {
+        if (!authLoading && userId) {
             fetchProducts(userId);
+        } else if (!authLoading && !userId) {
+             setProductos([]); 
         }
-    }, [isAuthReady, userId, fetchProducts]); 
+    }, [authLoading, userId, fetchProducts]); 
 
 
-    // 🆕 3. FUNCIÓN PARA AGREGAR/ACTUALIZAR PRODUCTO (Supabase CRUD)
+    // FUNCIÓN PARA AGREGAR/ACTUALIZAR PRODUCTO (Supabase CRUD)
     const handleSubmit = async (e) => {
         e.preventDefault();
         
@@ -250,17 +245,16 @@ const GestionProductos = () => {
         }
         
         try {
-            const imageURL = formData.image;
-            
-            // Datos listos para Supabase
-            const productoData = {
+            // Asegúrate de que los datos numéricos son correctos antes de enviar
+            const productDataToSend = {
                 name: formData.name,
                 description: formData.description,
                 price: parseFloat(formData.price),
                 stock: parseInt(formData.stock) || 0,
                 category: formData.category,
                 brand: formData.brand,
-                image: imageURL, 
+                image: formData.image, 
+                imageFile: formData.imageFile,  
                 variants: formData.variants || [],
             };
 
@@ -268,16 +262,15 @@ const GestionProductos = () => {
             let message = "";
 
             if (productoEditando) {
-                // LLAMADA A LA FUNCIÓN DE ACTUALIZACIÓN DE SUPABASE
-                await actualizarProducto(productoEditando.id, productoData);
+                
+                await actualizarProducto(productoEditando.id, productDataToSend);
                 message = "Producto actualizado exitosamente en Supabase.";
             } else {
-                // LLAMADA A LA FUNCIÓN DE AGREGAR DE SUPABASE (Pasando el UID de Firebase)
-                await agregarProducto(productoData, userId);
+                 
+                await agregarProducto(productDataToSend, userId);
                 message = "Producto agregado exitosamente a Supabase.";
             }
 
-            // Recargar la lista de productos para ver el cambio
             await fetchProducts(userId); 
             
             setLoading(false);
@@ -286,16 +279,16 @@ const GestionProductos = () => {
             
         } catch (error) {
             console.error("Error guardando producto en Supabase:", error);
-            const friendlyError = error.message.includes('permission denied') 
-                                ? "Error de permiso. Verifica la configuración de RLS en Supabase." 
-                                : `Error: ${error.message}`;
+            const friendlyError = error.message?.includes('permission denied') 
+                                 ? "Error de permiso. Verifica la configuración de RLS." 
+                                 : `Error: ${error.message}`;
             setLoading(false);
             setStatusMessage({ type: 'error', text: `Error al guardar el producto: ${friendlyError}` });
         }
     };
 
 
-    // 🆕 4. FUNCIÓN PARA ELIMINAR PRODUCTO (Supabase CRUD)
+    // FUNCIÓN PARA ELIMINAR PRODUCTO (Supabase CRUD)
     const confirmarEliminar = async () => {
         setShowConfirmModal(false);
         if (!idToDelete) return;
@@ -303,10 +296,8 @@ const GestionProductos = () => {
         try {
             setLoading(true);
             
-            // LLAMADA A LA FUNCIÓN DE ELIMINACIÓN DE SUPABASE
             await eliminarProducto(idToDelete);
 
-            // Recargar la lista de productos para ver el cambio
             await fetchProducts(userId);
             
             setLoading(false);
@@ -314,9 +305,9 @@ const GestionProductos = () => {
             
         } catch (error) {
             console.error("Error eliminando producto de Supabase:", error);
-            const friendlyError = error.message.includes('permission denied') 
-                                ? "Error de permiso. Verifica la configuración de RLS en Supabase." 
-                                : `Error: ${error.message}`;
+            const friendlyError = error.message?.includes('permission denied') 
+                                 ? "Error de permiso. Verifica la configuración de RLS." 
+                                 : `Error: ${error.message}`;
             setLoading(false);
             setStatusMessage({ type: 'error', text: `Error al eliminar el producto: ${friendlyError}` });
         } finally {
@@ -324,59 +315,11 @@ const GestionProductos = () => {
         }
     };
     
-    // --- MANEJADORES DE ESTADO LOCAL (Adaptados - sin cambios significativos) ---
+    // ---------------------------------------------------------
+    // --- RENDERIZADO CONDICIONAL ---
+    // ---------------------------------------------------------
 
-    const handleChange = (e) => {
-        const { name, value } = e.target;
-        setFormData(prev => ({
-            ...prev,
-            [name]: value
-        }));
-    };
-
-    const handleEditar = (producto) => {
-        setProductoEditando(producto);
-        setFormData({
-            name: producto.name,
-            description: producto.description || "",
-            price: producto.price.toString(),
-            category: producto.category || "",
-            brand: producto.brand || "",
-            image: producto.image || "", 
-            stock: producto.stock?.toString() || "0",
-            variants: producto.variants || []
-        });
-        setMostrarFormulario(true);
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-    };
-
-    const handleEliminar = (productoId) => {
-        setIdToDelete(productoId);
-        setShowConfirmModal(true);
-    };
-
-    const cancelarEliminar = () => {
-        setShowConfirmModal(false);
-        setIdToDelete(null);
-    };
-    
-    const handleCancelar = () => {
-        setMostrarFormulario(false);
-        setProductoEditando(null);
-        setFormData({
-            name: "",
-            description: "",
-            price: "",
-            category: "",
-            brand: "",
-            image: "",
-            stock: "",
-            variants: []
-        });
-    };
-
-
-    if (loading && !isAuthReady) {
+    if (authLoading) {
         return (
             <div className="flex justify-center items-center min-h-screen">
                 <p className="text-xl font-medium text-gray-600">
@@ -388,235 +331,173 @@ const GestionProductos = () => {
     }
     
     if (!userId) {
-          return (
+        return (
             <div className="flex justify-center items-center min-h-screen">
                 <div className="text-center p-8 border border-red-300 bg-red-50 rounded-lg">
                     <p className="text-2xl font-bold text-red-700 mb-4">Acceso Denegado 🔒</p>
                     <p className="text-lg text-gray-600">
-                        Debes iniciar sesión para gestionar tus productos.
+                        Debes iniciar sesión como vendedor para gestionar tus productos.
                     </p>
                 </div>
             </div>
         );
     }
-
-
+ 
     return (
-        <div className="container mx-auto px-4 py-8 max-w-6xl">
-            
-            <h1 className="text-4xl font-extrabold text-gray-800 mb-10 border-b-4 border-blue-500 pb-2">
-                Panel de Gestión de Productos
+        <div className="container mx-auto p-4 md:p-8">
+            <h1 className="text-3xl font-extrabold text-cyan-700 mb-6 border-b pb-2">
+                Gestión de Productos
             </h1>
-            <p className="text-sm text-gray-500 mb-6">
-                ID de Vendedor: <span className="font-mono text-xs text-blue-700 bg-blue-100 p-1 rounded">{userId}</span>
-            </p>
 
-            {/* Mensajes de Estado */}
-            {statusMessage.text && (
-                <div 
-                    className={`p-4 rounded-lg mb-6 shadow-md transition-all duration-300 ${
-                        statusMessage.type === 'success' 
-                            ? 'bg-green-100 border border-green-400 text-green-700'
-                            : statusMessage.type === 'error'
-                            ? 'bg-red-100 border border-red-400 text-red-700'
-                            : 'bg-blue-100 border border-blue-400 text-blue-700'
+            {/* 1. Botón de Agregar Producto y Mensajes de Estado */}
+            <div className="flex justify-between items-center mb-6">
+                <button
+                    onClick={mostrarFormulario ? handleCancelar : handleAgregarProducto} 
+                    className={`px-5 py-2 rounded-lg font-semibold transition duration-300 shadow-md ${
+                        mostrarFormulario 
+                            ? 'bg-gray-500 text-white hover:bg-gray-600' 
+                            : 'bg-blue-600 text-white hover:bg-blue-700'
                     }`}
-                    role="alert"
                 >
-                    <p className="font-medium">{statusMessage.text}</p>
-                </div>
-            )}
-
-            {/* BOTÓN PARA ABRIR FORMULARIO */}
-            <div className="flex justify-between items-center mb-8">
-                <h2 className="text-2xl font-bold text-gray-700">Mis Productos ({productos.length})</h2>
-                {!mostrarFormulario && (
-                    <button
-                        onClick={() => setMostrarFormulario(true)}
-                        className="bg-blue-600 text-white px-6 py-2 rounded-xl shadow-lg hover:bg-blue-700 transition transform hover:scale-105"
-                    >
-                        <span className="text-xl mr-2">+</span> Agregar Producto
-                    </button>
+                    {mostrarFormulario ? '❌ Ocultar Formulario' : '➕ Agregar Producto'}
+                </button>
+                {statusMessage.text && (
+                    <p className={`text-sm font-medium p-2 rounded-lg ${
+                        statusMessage.type === 'error' ? 'bg-red-100 text-red-700' : 'bg-green-100 text-green-700'
+                    }`}>
+                        {statusMessage.text}
+                    </p>
                 )}
             </div>
 
-            {/* FORMULARIO */}
+            {/* 2. Formulario de Agregar/Editar (Se despliega si 'mostrarFormulario' es true) */}
             {mostrarFormulario && (
-                <div className="bg-white p-8 rounded-2xl shadow-xl mb-12 border-t-4 border-blue-500">
-                    <h2 className="text-3xl font-extrabold mb-6 text-gray-800">
-                        {productoEditando ? "Editar Producto" : "Nuevo Producto"}
+                <div className="mb-8 p-6 bg-white shadow-xl rounded-lg border border-gray-100">
+                    <h2 className="text-2xl font-bold mb-4 text-gray-800">
+                        {productoEditando ? 'Editar Producto' : 'Nuevo Producto'}
                     </h2>
-                    
-                    <form onSubmit={handleSubmit} className="space-y-6">
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                            
-                            {/* Nombre (sin cambios) */}
-                            <FormField 
-                                label="Nombre del Producto" 
-                                type="text" 
-                                name="name"
-                                value={formData.name}
-                                onChange={handleChange}
-                                required
-                                placeholder="Ej: Ron Añejo Brugal"
-                            />
+                    <form onSubmit={handleSubmit} className="space-y-4">
+                        
+                        <FormField
+                            label="Nombre del Producto"
+                            name="name"
+                            value={formData.name}
+                            onChange={handleChange}
+                            required
+                        />
 
-                            {/* Precio (sin cambios) */}
-                            <FormField 
-                                label="Precio (RD$)" 
-                                type="number" 
+                        <FormField
+                            label="Descripción"
+                            name="description"
+                            type="textarea"
+                            value={formData.description}
+                            onChange={handleChange}
+                            required
+                        />
+
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <FormField
+                                label="Precio ($)"
                                 name="price"
+                                type="number"
                                 value={formData.price}
                                 onChange={handleChange}
                                 required
-                                step="0.01"
-                                min="0"
-                                placeholder="0.00"
                             />
+                            <FormField
+                                label="Stock"
+                                name="stock"
+                                type="number"
+                                value={formData.stock}
+                                onChange={handleChange}
+                                required
+                            />
+                            <FormField
+                                label="Categoría"
+                                name="category"
+                                value={formData.category}
+                                onChange={handleChange}
+                                required
+                            />
+                        </div>
 
-                            {/* Categoría (sin cambios) */}
-                            <div>
-                                <label className="block text-sm font-semibold mb-2 text-gray-700">
-                                    Categoría *
-                                </label>
-                                <select
-                                    name="category"
-                                    value={formData.category}
-                                    onChange={handleChange}
-                                    required
-                                    className="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-blue-500 transition duration-150 appearance-none"
-                                >
-                                    <option value="">Seleccionar...</option>
-                                    <option value="Bebidas">Bebidas</option>
-                                    <option value="Dulces">Dulces</option>
-                                    <option value="Artesanía">Artesanía</option>
-                                    <option value="Tabaco">Tabaco</option>
-                                    <option value="Otros">Otros</option>
-                                </select>
-                            </div>
-
-                            {/* Marca (sin cambios) */}
-                            <FormField 
-                                label="Marca" 
-                                type="text" 
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <FormField
+                                label="Marca"
                                 name="brand"
                                 value={formData.brand}
                                 onChange={handleChange}
-                                placeholder="Ej: Brugal, Industrias Banilejas"
+                                required
                             />
-
-                            {/* Stock (sin cambios) */}
-                            <FormField 
-                                label="Stock Disponible" 
-                                type="number" 
-                                name="stock"
-                                value={formData.stock}
+                            <FormField
+                                label="Subir Nueva Imagen"
+                                name="imageFile"
+                                type="file"
                                 onChange={handleChange}
-                                min="0"
-                                placeholder="0"
-                            />
-
-                            {/* CAMPO DE IMAGEN (SOLO URL) */}
-                            <FormField 
-                                label="URL de la Imagen del Producto" 
-                                type="url" 
-                                name="image"
-                                value={formData.image}
-                                onChange={handleChange}
-                                placeholder="Ej: https://i.imgur.com/imagen.jpg"
-                            />
-
-                        </div>
-
-                        {/* Descripción (sin cambios) */}
-                        <div>
-                            <label className="block text-sm font-semibold mb-2 text-gray-700">
-                                Descripción
-                            </label>
-                            <textarea
-                                name="description"
-                                value={formData.description}
-                                onChange={handleChange}
-                                rows="4"
-                                className="w-full border border-gray-300 rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-blue-500 transition duration-150"
-                                placeholder="Describe tu producto, características principales, materiales, etc."
+                                required={!productoEditando && !formData.image} 
                             />
                         </div>
                         
-                        {/* 🆕 Vista Previa de Imagen (Solo URL Existente) */}
-                        {formData.image && (
-                            <div className="mt-4 p-5 bg-gray-50 border border-gray-200 rounded-lg">
-                                <h3 className="text-lg font-semibold mb-3 text-gray-700">Vista Previa</h3>
-                                <div className="flex items-center justify-center">
-                                    <img
-                                        src={formData.image}
-                                        alt="Vista previa"
-                                        className="max-h-48 object-contain rounded-md shadow-lg border border-gray-300"
-                                        onError={(e) => { 
-                                            e.target.onerror = null; 
-                                            e.target.src = "https://placehold.co/400x300/DC2626/FFFFFF?text=URL+INV%C3%81LIDA";
-                                        }}
-                                    />
-                                </div>
+                        {(formData.image || formData.imageFile) && (
+                            <div className="flex items-center gap-4">
+                                <p className="text-sm font-medium text-gray-700">Imagen Actual:</p>
+                                <img 
+                                    src={formData.image || URL.createObjectURL(formData.imageFile)} 
+                                    alt="Vista previa" 
+                                    className="h-16 w-16 object-cover rounded-md border" 
+                                />
+                                {formData.image && <span className="text-xs text-gray-500">(URL de la DB)</span>}
                             </div>
                         )}
 
-
-                        {/* Botones */}
-                        <div className="flex gap-4 pt-4 justify-end">
+                        <div className="flex gap-4 pt-4">
+                            <button
+                                type="submit"
+                                disabled={loading}
+                                className={`px-6 py-2 rounded-lg text-white font-semibold transition ${
+                                    loading ? 'bg-gray-400' : 'bg-green-600 hover:bg-green-700'
+                                }`}
+                            >
+                                {loading ? "Guardando..." : (productoEditando ? "Actualizar Producto" : "Guardar Producto")}
+                            </button>
                             <button
                                 type="button"
                                 onClick={handleCancelar}
-                                className="px-6 py-2.5 text-lg font-semibold text-gray-700 border border-gray-300 rounded-xl hover:bg-gray-100 transition shadow-md"
-                                disabled={loading}
+                                className="px-6 py-2 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50 transition"
                             >
                                 Cancelar
-                            </button>
-                            <button
-                                type="submit"
-                                className="px-8 py-2.5 text-lg font-semibold text-white bg-green-600 rounded-xl hover:bg-green-700 transition shadow-lg transform hover:scale-[1.01]"
-                                disabled={loading}
-                            >
-                                {loading ? "Guardando..." : (productoEditando ? "Actualizar Producto" : "Guardar Producto")}
                             </button>
                         </div>
                     </form>
                 </div>
             )}
 
-            {/* LISTA DE PRODUCTOS (sin cambios) */}
-            <div className="bg-white rounded-2xl shadow-xl p-8">
-                
-                {(loading && productos.length === 0) ? (
-                    <div className="text-center py-12 bg-gray-50 rounded-lg border-dashed border-2 border-gray-300">
-                        <p className="text-xl text-gray-500 font-medium">
-                            Cargando datos de Supabase...
-                        </p>
-                    </div>
-                ) : productos.length === 0 ? (
-                    <div className="text-center py-12 bg-gray-50 rounded-lg border-dashed border-2 border-gray-300">
-                        <p className="text-xl text-gray-500 font-medium">
-                            📦 No tienes productos registrados.
-                        </p>
-                        <p className="text-md text-gray-400 mt-2">
-                            Haz clic en "Agregar Producto" para empezar a vender.
-                        </p>
-                    </div>
-                ) : (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
-                        {productos.map((producto) => (
-                            <ProductCard 
-                                key={producto.id}
-                                producto={producto}
-                                onEdit={handleEditar}
-                                onDelete={handleEliminar}
-                            />
-                        ))}
-                    </div>
-                )}
-            </div>
+            {/* 3. Listado de Productos (Grid) */}
+            <h2 className="text-2xl font-bold text-gray-700 mb-4">
+                {mostrarFormulario ? 'Listado de Productos' : `Productos Registrados (${productos.length})`}
+            </h2>
+            
+            {loading ? (
+                <p className="text-center text-lg text-gray-500">Cargando productos...</p>
+            ) : productos.length === 0 ? (
+                <div className="text-center py-12 bg-gray-50 rounded-lg border-dashed border-2 border-gray-300">
+                    <p className="text-xl text-gray-500 font-medium">📦 No tienes productos registrados.</p>
+                    <p className="text-md text-gray-400 mt-2">Haz clic en "Agregar Producto" para empezar a vender.</p>
+                </div>
+            ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
+                    {productos.map((producto) => (
+                        <ProductCard 
+                            key={producto.id}
+                            producto={producto}
+                            onEdit={handleEditar}
+                            onDelete={handleEliminar}
+                        />
+                    ))}
+                </div>
+            )}
 
-            {/* Modal de Confirmación (sin cambios) */}
+            {/* 4. Modal de Confirmación */}
             <ConfirmationModal
                 isOpen={showConfirmModal}
                 message="¿Estás seguro de que quieres eliminar este producto? Esta acción es irreversible."

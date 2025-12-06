@@ -1,36 +1,52 @@
-// src/services/StorageService.js
+  
+ 
+import { supabase } from "../supabase/Credenciales"; 
 
-import { storage } from "../firebase/Credenciales"; // ⬅️ Asegúrate de exportar 'storage' aquí
-import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
+ 
+const BUCKET_NAME = "productos"; 
 
 /**
- * Sube un archivo de imagen a Firebase Storage y devuelve la URL de descarga.
+ * Sube un archivo de imagen a Supabase Storage y devuelve la URL de descarga.
  * @param {File} file El archivo de imagen (ej: .jpg, .png)
- * @param {string} vendedorId El ID del vendedor/usuario para organizar el almacenamiento.
- * @returns {Promise<string>} La URL de descarga de la imagen.
+ * @param {string} vendedorId El ID del vendedor/usuario (UUID de Supabase Auth).
+ * @returns {Promise<string>} La URL pública de la imagen.
  */
 export const subirImagenProducto = async (file, vendedorId) => {
   if (!file || !vendedorId) {
     throw new Error("El archivo y el ID de vendedor son requeridos para la subida.");
   }
 
-  // 1. Crea una referencia única en Firebase Storage
-  // Ruta sugerida: products/[ID_VENDEDOR]/[TIMESTAMP]_[NOMBRE_ARCHIVO]
-  const storageRef = ref(
-    storage,
-    `products/${vendedorId}/${Date.now()}_${file.name}`
-  );
+   
+  const filePath = `products/${vendedorId}/${Date.now()}_${file.name.replace(/\s/g, '_')}`;
 
   try {
-    // 2. Sube el archivo
-    const snapshot = await uploadBytes(storageRef, file);
+     
+    const { error: uploadError } = await supabase.storage
+      .from(BUCKET_NAME)
+      .upload(filePath, file, {
+        cacheControl: '3600', 
+        upsert: false, 
+        contentType: file.type 
+      });
 
-    // 3. Obtiene la URL de descarga
-    const downloadURL = await getDownloadURL(snapshot.ref);
+    if (uploadError) {
+      console.error("Error en la subida a Supabase Storage:", uploadError);
+      throw new Error(`Fallo al subir la imagen al Storage: ${uploadError.message}`);
+    }
 
-    return downloadURL;
+   
+    const { data: publicURLData } = supabase.storage
+      .from(BUCKET_NAME)
+      .getPublicUrl(filePath);
+
+    if (!publicURLData.publicUrl) {
+      throw new Error("Fallo al obtener la URL pública de la imagen.");
+    }
+    
+    return publicURLData.publicUrl;
+
   } catch (error) {
     console.error("Error subiendo imagen:", error);
-    throw new Error("Fallo al subir la imagen al Storage.");
+    throw new Error(error.message || "Fallo al subir la imagen al Storage.");
   }
 };

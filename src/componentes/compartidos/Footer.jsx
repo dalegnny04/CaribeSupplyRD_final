@@ -3,9 +3,7 @@ import React, { useState } from 'react'
 import { BiChevronRight } from 'react-icons/bi';
 import { Link } from 'react-router-dom';
 import { socialLinks } from '../../constantes/Links';
-// Importar Firestore
- import { db } from '../../firebase/Credenciales.js';
-import { doc, setDoc } from 'firebase/firestore' 
+    import { supabase } from '../../supabase/Credenciales.js';
 
 export const Footer = () => {
     const [email, setEmail] = useState('')

@@ -53,7 +53,7 @@ import { useNavigate } from "react-router-dom";
     setProcesando(true);
     setTimeout(() => {
       localStorage.removeItem("cart");
-      navigate("/checkout/success");
+      navigate("/checkout-success");
     }, 1400);
   };
 

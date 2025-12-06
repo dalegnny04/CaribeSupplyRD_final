@@ -1,9 +1,9 @@
- import React, { useState } from "react"; // Agregamos useState
-import { Link, useNavigate } from "react-router-dom"; // Agregamos useNavigate
+ import React, { useState } from "react";  
+import { Link, useNavigate } from "react-router-dom";  
 import { useAuth } from "../../context/AuthContext";
 
 const DashboardVendedor = () => {
-  const { user, cambiarRol } = useAuth(); // Importamos cambiarRol
+  const { user, cambiarRol } = useAuth();  
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
 
@@ -14,10 +14,10 @@ const DashboardVendedor = () => {
 
     setLoading(true);
     try {
-      // 1. Cambiamos el rol en Firebase y en el Contexto
+      
       await cambiarRol(user.uid, "cliente");
       
-      // 2. Redirigimos al Home porque ya no tiene permiso para estar aquí
+      
       navigate("/");
     } catch (error) {
       console.error("Error al cambiar de rol:", error);

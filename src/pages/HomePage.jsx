@@ -55,4 +55,4 @@ export const HomePage = () => {
     );
 };
 
-export default HomePage; // 🟢 Asegúrate de tener esto
+export default HomePage;  

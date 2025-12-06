@@ -7,21 +7,21 @@ import {
     HiOutlineLogout, 
     HiOutlineLogin, 
     HiOutlineUserCircle, 
-    HiOutlineSwitchHorizontal // Icono para el cambio de rol
+    HiOutlineSwitchHorizontal  
 } from 'react-icons/hi';
 import { FaBarsStaggered } from 'react-icons/fa6';
 import { Logo } from './compartidos/Logo';
-import { useAuth } from "../context/AuthContext"; // Usamos solo el Contexto
+import { useAuth } from "../context/AuthContext";  
 
 export const NavBar = () => {
-    // 1. Usamos el hook useAuth para todo lo relacionado con el usuario
+     
     const { user, userRole, logout, cambiarRol } = useAuth();
     const navigate = useNavigate();
     const { cart } = useCart();
     
     const totalItems = cart.reduce((acc, item) => acc + item.quantity, 0);
 
-    // Estados para búsqueda (mantenemos tu lógica)
+    // Estados para búsqueda  
     const [searchTerm, setSearchTerm] = useState('');
     const [isSearchVisible, setIsSearchVisible] = useState(false);
     const [loadingRol, setLoadingRol] = useState(false);
@@ -29,7 +29,7 @@ export const NavBar = () => {
     // --- FUNCIÓN PARA CERRAR SESIÓN ---
     const handleLogout = async () => {
         try {
-            await logout(); // Usamos la función del contexto
+            await logout();  
             console.log('Sesión cerrada');
             navigate('/');
         } catch (error) {
@@ -46,10 +46,9 @@ export const NavBar = () => {
         const nuevoRol = userRole === "vendedor" ? "cliente" : "vendedor";
 
         try {
-            // Llamamos a la función de tu AuthContext
-            await cambiarRol(user.uid, nuevoRol);
-
-            // Redirección inteligente según el nuevo rol
+            
+             await cambiarRol(user.id, nuevoRol);
+            
             if (nuevoRol === "vendedor") {
                 navigate("/vendedor");
             } else {

@@ -4,19 +4,16 @@ import PropTypes from "prop-types";
 import { useCart } from "/src/context/cartcontext.jsx";
 import { formatPrice } from "../../helpers/index.js";
 
-// ✅ URL de imagen de reemplazo por si falla la URL de la base de datos
 const FALLBACK_IMAGE = "https://placehold.co/350x250?text=Imagen+No+Disponible";
 
 export const CardProduct = ({ product }) => {
   const { addToCart } = useCart();
 
-  // 1. DESESTRUCTURACIÓN Y CÁLCULOS BÁSICOS
   const { 
     id, 
     name, 
     price, 
     slug, 
-    // ❌ Eliminamos 'colors' de la desestructuración, ya no se usa
     variants,
     stock: simpleStock, 
     imagenURL: simpleImageURL, 
@@ -30,27 +27,22 @@ export const CardProduct = ({ product }) => {
       ? images[0]       
       : simpleImageURL; 
       
-  // ✅ Comprobación de la URL final con fallback
+  
   const imageSrc = primaryImage || FALLBACK_IMAGE;
       
-  // ✅ Comprobación robusta para variantes
+   
   const hasVariants = variants && variants.length > 0;
 
-  // 2. DECLARACIÓN DE TODOS LOS ESTADOS (HOOKS)
-  // ❌ Eliminamos el estado activeColor (ya no se necesita sin el selector)
+   
   
   const [isAdded, setIsAdded] = useState(false);
   const [imgOpen, setImgOpen] = useState(null); 
   
-  
-  // 3. CÁLCULOS DERIVADOS (dependen de estados o props)
-  
-  // En productos sin selector de color, seleccionamos la primera variante por defecto.
   const selectedVariant = hasVariants
     ? variants[0] 
     : null;
 
-  // Lógica de Stock corregida:
+  // Lógica de Stock  
   const stock = hasVariants 
     ? (selectedVariant?.stock ?? 0) 
     : (simpleStock ?? 0);
@@ -73,7 +65,7 @@ export const CardProduct = ({ product }) => {
       id,
       name,
       price,
-      img: imageSrc, // ✅ Usamos la fuente de imagen corregida
+      img: imageSrc,  
       variantId: selectedVariant?.id || "default",
       stock,
     });
@@ -110,11 +102,11 @@ export const CardProduct = ({ product }) => {
           className="flex h-[350px] w-full items-center justify-center py-2 lg:h-[250px]"
         >
           <img
-            // ✅ Usamos la fuente de imagen corregida
+           
             src={imageSrc} 
             alt={name}
             className="object-contain h-full w-full cursor-pointer"
-            onClick={() => setImgOpen(imageSrc)} // ✅ Usamos la fuente de imagen corregida
+            onClick={() => setImgOpen(imageSrc)}  
           />
         </div>
 
@@ -131,7 +123,6 @@ export const CardProduct = ({ product }) => {
         <p className="text-[15px] font-medium">{name}</p>
         <p className="text-[15px] font-medium">{formatPrice(safePrice)}</p> 
 
-        {/* ❌ ELIMINADO: Bloque de selección de colores */}
         
       </div>
 
@@ -157,7 +148,7 @@ export const CardProduct = ({ product }) => {
   );
 };
 
-// ... PropTypes (se han dejado las propiedades para compatibilidad futura)
+// ... PropTypes  
 CardProduct.propTypes = {
   product: PropTypes.shape({
     id: PropTypes.oneOfType([PropTypes.string, PropTypes.number]).isRequired,
@@ -166,7 +157,7 @@ CardProduct.propTypes = {
     slug: PropTypes.string,
     images: PropTypes.arrayOf(PropTypes.string), 
     imagenURL: PropTypes.string, 
-    colors: PropTypes.array, // Se mantiene por si otros productos lo usan
+    colors: PropTypes.array,  
     variants: PropTypes.array,
     stock: PropTypes.number, 
   }).isRequired,

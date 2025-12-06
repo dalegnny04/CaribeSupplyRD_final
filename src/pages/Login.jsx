@@ -1,7 +1,7 @@
  import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
-// Importamos la función directa para no depender de la velocidad del Context
+ 
 import { obtenerRolUsuario } from "../services/Usuario.js"; 
 
 const Login = () => {
@@ -9,7 +9,6 @@ const Login = () => {
   const navigate = useNavigate();
   
   const [isRegistro, setIsRegistro] = useState(false);
-  // Nuevo estado para el checkbox de vendedor
   const [isVendedor, setIsVendedor] = useState(false); 
   
   const [formData, setFormData] = useState({
@@ -29,23 +28,19 @@ const Login = () => {
       let user;
 
       if (isRegistro) {
-        // REGISTRO
-        // Pasamos el rol dinámicamente según el checkbox
+        
         user = await registro(formData.email, formData.password, {
           nombre: formData.nombre,
           rol: isVendedor ? "vendedor" : "cliente" 
         });
-        alert("✅ Registro exitoso.");
+        alert("✅ Registro exitoso. Revisa tu correo si activaste confirmación.");
       } else {
-        // LOGIN
-        const userCredential = await login(formData.email, formData.password);
-        user = userCredential; // AuthContext devuelve el user
+        
+        user = await login(formData.email, formData.password);
       }
 
-      // --- LÓGICA DE REDIRECCIÓN SEGURA ---
-      // Consultamos el rol directamente a Firestore para decidir a dónde ir
-      // sin esperar a que se actualice el Contexto.
-      const rolDetectado = await obtenerRolUsuario(user.uid);
+      
+      const rolDetectado = await obtenerRolUsuario(user.id);
 
       if (rolDetectado === "vendedor" || rolDetectado === "admin") {
         navigate("/vendedor");
@@ -55,14 +50,8 @@ const Login = () => {
 
     } catch (error) {
       console.error("Error:", error);
-      // Manejo de errores (sin cambios)
-      if (error.code === "auth/invalid-credential") {
-        setError("❌ Credenciales incorrectas.");
-      } else if (error.code === "auth/email-already-in-use") {
-        setError("❌ Este email ya está registrado.");
-      } else {
-        setError(`❌ Error: ${error.message}`);
-      }
+     
+      setError(`❌ ${error.message || "Ocurrió un error inesperado"}`);
     } finally {
       setLoading(false);
     }
@@ -151,7 +140,7 @@ const Login = () => {
               setIsRegistro(!isRegistro);
               setError("");
               setFormData({ email: "", password: "", nombre: "" });
-              setIsVendedor(false); // Resetear checkbox
+              setIsVendedor(false);
             }}
             className="text-blue-600 font-semibold hover:underline mt-2"
           >
