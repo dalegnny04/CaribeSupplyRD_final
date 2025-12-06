@@ -5,7 +5,7 @@ import { Footer } from  '../componentes/compartidos/Footer'
 import { Banner } from '../componentes/home/Banner'
 import { Newsletter } from '../componentes/home/Newsletter'
 //esto permitira cargarse en toda las paginas
-export const RootLayout = () => {
+ const RootLayout = () => {
 
  const{ pathname}= useLocation(); //solo se mostrara en el home
   
@@ -33,3 +33,4 @@ export const RootLayout = () => {
 
   )
 }
+export default RootLayout;

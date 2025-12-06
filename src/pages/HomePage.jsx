@@ -1,43 +1,58 @@
-import React from "react";
+ import React, { useState, useEffect } from "react";
 import { FeatureGrip } from "../componentes/home/FeatureGrip";
 import { Brands } from "../componentes/home/Brands";
 import { ProductGrid } from "../componentes/home/ProductGrid";
-
-
-import { allProductosDominicanos } from "../componentes/home/data/catalog";
-
-import {
-  recentProductosDominicanos,
-  popularProductosDominicanos,
-} from "../componentes/home/data/initialData";
-
+import { obtenerTodosLosProductos } from "../services/Productos";
 import { prepareProducts } from "../helpers";
 
 export const HomePage = () => {
-  
-  const nuevosProductos = prepareProducts(recentProductosDominicanos);
-  const productosDestacados = prepareProducts(popularProductosDominicanos);
+    const [productosRecientes, setProductosRecientes] = useState([]);
+    const [productosDestacados, setProductosDestacados] = useState([]);
+    const [loading, setLoading] = useState(true);
 
-  return (
-    <div>
-      <FeatureGrip />
+    useEffect(() => {
+        const cargarProductos = async () => {
+            try {
+                setLoading(true);
+                const todosLosProductos = await obtenerTodosLosProductos();
+                const productosPreparados = prepareProducts(todosLosProductos);
+                
+                setProductosRecientes(productosPreparados.slice(-3));
+                setProductosDestacados(productosPreparados.slice(0, 3));
+            } catch (error) {
+                console.error("Error cargando productos:", error);
+            } finally {
+                setLoading(false);
+            }
+        };
 
-      <ProductGrid
-        title="Catálogo de Productos Dominicanos"
-        products={allProductosDominicanos}
-      />
+        cargarProductos();
+    }, []);
 
-      <ProductGrid
-        title="Nuevos Productos Dominicanos"
-        products={nuevosProductos}
-      />
+    if (loading) {
+        return (
+            <div className="flex justify-center items-center min-h-screen">
+                <p className="text-xl">Cargando productos...</p>
+            </div>
+        );
+    }
 
-      <ProductGrid
-        title="Productos Dominicanos Destacados"
-        products={productosDestacados}
-      />
-
-      <Brands />
-    </div>
-  );
+    return (
+        <div>
+            <FeatureGrip />
+            <ProductGrid
+                title="Productos Recientes"
+                products={productosRecientes}
+                gridCols={3}
+            />
+            <ProductGrid
+                title="Productos Destacados"
+                products={productosDestacados}
+                gridCols={3}
+            />
+            <Brands />
+        </div>
+    );
 };
+
+export default HomePage; // 🟢 Asegúrate de tener esto
