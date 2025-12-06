@@ -1,21 +1,33 @@
-# React + Vite
+ # 📦 CaribeSupply: eCommerce RD
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+## Integrantes del grupo
+- **Dalegnny Abreu** – 100609681
+- **Kleiber Pérez** – 100453725
+- **Luis Sebastián Pérez** – 100516592
 
-Currently, two official plugins are available:
+---
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+## Descripción del proyecto
+**CaribeSupply** es una plataforma de comercio electrónico diseñada para conectar directamente a **productores locales, artesanos y microempresas** de la República Dominicana con el mercado global. Nuestro objetivo principal es llevar un "pedacito de la Rep. Dom. al mundo" con autenticidad y calidad.
 
-## React Compiler
+El proyecto incluye:
+* Un **módulo completo de carrito de compras** con control de cantidad y gestión de stock.
+* Componentes para la visualización y listado de productos (`CardProduct`).
+* Componentes de características destacadas (`FeatureGrip`) con diseño **totalmente responsivo**.
 
-The React Compiler is currently not compatible with SWC. See [this issue](https://github.com/vitejs/vite-plugin-react/issues/428) for tracking the progress.
+---
 
-## Expanding the ESLint configuration
+## 🛠️ Tecnologías Utilizadas
+El *frontend* de este proyecto fue construido utilizando las siguientes tecnologías:
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+* **React:** Biblioteca principal para la construcción de la interfaz de usuario.
+* **React Router:** Utilizado para la gestión de rutas de navegación entre las diferentes vistas del sitio (ej: `/carrito`, `/checkout`).
+* **React Icons:** Para una fácil incorporación de íconos en el diseño del carrito, botones y características.
+* **Supabase:** Utilizado para la gestión del *backend*, base de datos y autenticación de la plataforma.
+* **Tailwind CSS:** Framework de CSS utilizado para desarrollar un diseño altamente responsivo y modular.
 
+---
 
-## notas importantes
-
-agregue el cartpage..
+## Notas Importantes
+* Se ha implementado la lógica completa de gestión del carrito en **`CartContext.jsx`**, incluyendo las funciones **`increaseQuantity`** y **`decreaseQuantity`** para modificar la cantidad de productos ya añadidos.
+* Se ha agregado la vista principal del carrito en **`CartPage.jsx`**, donde se gestionan las cantidades, se visualizan los subtotales y se procede al pago.
