@@ -2,7 +2,7 @@
 import { useNavigate } from "react-router-dom";
 
 const CartPage = () => {
-  const { cart, total, increaseQuantity, decreaseQuantity, removeFromCart } = useCart();
+  const { cart, total, increase, decrease, removeFromCart } = useCart();
   const navigate = useNavigate();
 
   return (
@@ -34,7 +34,7 @@ const CartPage = () => {
             {/* QUANTITY */}
             <div className="flex items-center gap-3">
               <button
-                onClick={() => decreaseQuantity(item.id)}
+                onClick={() => decrease(item.id)}
                 className="w-8 h-8 bg-gray-200 rounded"
               >
                 -
@@ -43,7 +43,7 @@ const CartPage = () => {
               <span>{item.quantity}</span>
 
               <button
-                onClick={() => increaseQuantity(item.id)}
+                onClick={() => increase(item.id)}
                 className="w-8 h-8 bg-gray-200 rounded"
               >
                 +
